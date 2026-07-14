@@ -42,37 +42,49 @@ for _stream in (sys.stdout, sys.stderr):
 # --------------------------------------------------------------------------- #
 # Configuration (all overridable via environment variables)
 # --------------------------------------------------------------------------- #
-REPORT_ID = os.getenv("REPORT_ID", "331")
-PARAM_CODE = os.getenv("PARAM_CODE", "ipo")  # "ipo" = Mainboard, "sme" = SME, "all" = everything
+def env(name, default=None):
+    """Read an env var, treating unset AND empty-string the same.
+
+    GitHub Actions turns `SOME_VAR: ${{ secrets.MISSING }}` into an *empty
+    string* (not an unset var) when the secret doesn't exist, so a plain
+    os.getenv(name, default) would return "" instead of the default and break
+    things like int("").
+    """
+    value = os.getenv(name)
+    return value if value not in (None, "") else default
+
+
+REPORT_ID = env("REPORT_ID", "331")
+PARAM_CODE = env("PARAM_CODE", "ipo")  # "ipo" = Mainboard, "sme" = SME, "all" = everything
 API_BASE = "https://webnodejs.investorgain.com/cloud/v2/report/data-read"
 GMP_PAGE = f"https://www.investorgain.com/report/ipo-gmp-live/{REPORT_ID}/ipo/"
 SITE_ROOT = "https://www.investorgain.com"
 
 # Only include IPOs with GMP% >= this value.
-THRESHOLD = float(os.getenv("GMP_THRESHOLD", "30"))
+THRESHOLD = float(env("GMP_THRESHOLD", "30"))
 
 # Which statuses to include. Comma-separated: open, upcoming, close, listed.
 # Default = active or upcoming only (i.e. IPOs you can still apply to or that
 # haven't opened yet). "close"/"listed" are excluded unless you add them here.
 INCLUDE_STATUSES = {
     s.strip().lower()
-    for s in os.getenv("INCLUDE_STATUSES", "open,upcoming").split(",")
+    for s in env("INCLUDE_STATUSES", "open,upcoming").split(",")
     if s.strip()
 }
 
 # If "true", send an email even when nothing clears the filters (so you know
 # the automation ran). Set to "false" to only email when there are hits.
-ALWAYS_SEND = os.getenv("ALWAYS_SEND", "true").strip().lower() in ("1", "true", "yes")
+ALWAYS_SEND = env("ALWAYS_SEND", "true").strip().lower() in ("1", "true", "yes")
 
 # SMTP / recipient settings.
-SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com")
-SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
-SMTP_USER = os.getenv("SMTP_USER")
-SMTP_PASS = os.getenv("SMTP_PASS")
-TO_EMAIL = os.getenv("TO_EMAIL")
-CC_EMAIL = os.getenv("CC_EMAIL", "")
-FROM_NAME = os.getenv("FROM_NAME", "IPO GMP Alert")
-FROM_EMAIL = os.getenv("FROM_EMAIL", SMTP_USER or "")
+SMTP_HOST = env("SMTP_HOST", "smtp.gmail.com")
+SMTP_PORT = int(env("SMTP_PORT", "587"))
+SMTP_USER = env("SMTP_USER")
+SMTP_PASS = env("SMTP_PASS")
+TO_EMAIL = env("TO_EMAIL")
+CC_EMAIL = env("CC_EMAIL", "")
+FROM_NAME = env("FROM_NAME", "IPO GMP Alert")
+FROM_EMAIL = env("FROM_EMAIL") or SMTP_USER or ""
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
