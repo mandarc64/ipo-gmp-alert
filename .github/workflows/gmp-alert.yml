@@ -1,0 +1,42 @@
+name: IPO GMP Alert
+
+on:
+  schedule:
+    # 09:00 IST every day  (03:30 UTC). GitHub cron is always UTC.
+    # Change this if you want a different time. Cron format: min hour * * *
+    - cron: '30 3 * * *'
+  workflow_dispatch:   # lets you run it on demand from the Actions tab
+
+jobs:
+  send-gmp-alert:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run GMP alert
+        env:
+          # ---- required secrets (add these in repo Settings → Secrets → Actions) ----
+          SMTP_USER: ${{ secrets.SMTP_USER }}   # e.g. yourname@gmail.com
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}   # Gmail App Password (NOT your login password)
+          TO_EMAIL:  ${{ secrets.TO_EMAIL }}    # where the alert goes
+          # ---- optional secrets / overrides ----
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}   # default smtp.gmail.com
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}   # default 587
+          CC_EMAIL:  ${{ secrets.CC_EMAIL }}    # optional, comma-separated
+          FROM_NAME: ${{ secrets.FROM_NAME }}   # default "IPO GMP Alert"
+          FROM_EMAIL: ${{ secrets.FROM_EMAIL }} # default = SMTP_USER
+        # Tune behaviour here without touching code:
+        #   GMP_THRESHOLD    -> minimum GMP % (default 30)
+        #   INCLUDE_STATUSES -> which statuses to include: open,upcoming,close,listed
+        #                       (default open,upcoming = active or upcoming only)
+        #   PARAM_CODE       -> ipo = Mainboard (default), sme = SME, all = both
+        run: GMP_THRESHOLD=30 INCLUDE_STATUSES=open,upcoming python gmp_alert.py
